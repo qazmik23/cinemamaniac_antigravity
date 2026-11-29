@@ -115,6 +115,8 @@ ok: 8, no_match: 9, invalid: 0
 Поймано чужих/нарушающих id: 0
 Запросов с ожиданием пройдено: 9/30 (30.0%)
 Время: 721.4 сек, стоимость (choice): $0.000000
+- **Видео:**
+https://drive.google.com/file/d/1eWi_QK3C0Jp29ir-hU_49_R0zPpJ7UV2/view?usp=drive_link
 
 
 
