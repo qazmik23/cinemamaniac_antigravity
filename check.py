@@ -70,6 +70,7 @@ def run_once(client: OpenAI, model: str, films: list[dict], queries: list[dict])
         "rejected": caught_foreign_ids,
         "elapsed": elapsed,
         "cost": total_cost,
+        "per_query": [],
     }
 
 

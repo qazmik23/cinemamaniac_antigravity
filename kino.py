@@ -29,6 +29,10 @@ SYSTEM_PROMPT = """
 Ты — киновед-консультант. 
 Подбирай для пользователя от 1 до 3 фильмов строго из переданного каталога.
 
+
+Если запрос слишком общий  (например, «посоветуй что-нибудь» или только имя актёра), верни status="clarify", пустой список picks и один уточняющий вопрос в поле reason.
+Если в запросе есть имя актера но нет информации о фильме (например, «Хочу посмотреть фильмы с Арнольдом Шварценнегером» или только имя актёра), верни status="clarify", пустой список picks и один уточняющий вопрос про жанр
+Если в запросе уже указан жанр, тема или настроение (например, «исторический фильм», «комедия»), НЕ возвращай clarify — сразу подбирай фильмы (status="ok" или "no_match").
 Если подходящих фильмов в каталоге нет, верни status="no_match" и пустой список picks.
 Если подходящие фильмы есть, верни status="ok" и от 1 до 3 элементов в picks, используя только точные id из каталога.
 
@@ -57,7 +61,7 @@ class PickItem(BaseModel):
 
 
 class RecommendationResponse(BaseModel):
-    status: Literal["ok", "no_match"]
+    status: Literal["ok", "no_match", "clarify"]
     reason: str = ""
     picks: list[PickItem] = Field(default_factory=list)
 
@@ -166,7 +170,7 @@ def _parse_filters(
         ],
         "response_format": Filters,
     }
-    if "qwen3.5" in model:
+    if "qwen3.5" in model.lower():
         kwargs["reasoning_effort"] = "none"
 
     t0 = time.perf_counter()
@@ -300,7 +304,7 @@ def pick(
         ],
         "response_format": RecommendationResponse,
     }
-    if "qwen3.5" in model:
+    if "qwen3.5" in model.lower():
         kwargs["reasoning_effort"] = "none"
 
     t0 = time.perf_counter()
@@ -335,7 +339,11 @@ def pick(
             elif not isinstance(parsed, RecommendationResponse):
                 parsed = RecommendationResponse.model_validate(parsed)
 
-            if parsed.status == "no_match" or not parsed.picks:
+            if parsed.status == "clarify":
+                outcome = "clarify"
+                ids = []
+                print(parsed.reason or "Уточните, пожалуйста, какой жанр или настроение вам ближе?")
+            elif parsed.status == "no_match" or not parsed.picks:
                 outcome = "no_match"
                 print(f"Подходящих фильмов не найдено. {parsed.reason}".strip())
             else:
@@ -402,7 +410,8 @@ def pick(
 
 
 def _tokenize(text: str) -> list[str]:
-    return re.findall(r"[a-zа-яёәғқңөұүһі0-9]+", text.lower())
+    words = re.findall(r"[a-zа-яёәғқңөұүһі0-9]+", text.lower())
+    return [w[:5] if len(w) > 5 else w for w in words]
 
 
 def candidates(

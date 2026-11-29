@@ -7,6 +7,7 @@ dependencies = [
     "pydantic",
     "python-dotenv",
     "pytest",
+    "python-telegram-bot",
 ]
 
 [tool.pytest.ini_options]
